@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BookEase — Sistem Perpustakaan Mini (Kelompok 3)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ==================== HALAMAN LOGIN ADMIN ==================== -->
+  <div id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-badge">KELOMPOK 3 &bull; PEMROGRAMAN DASAR</div>
+      <h1 class="brand-title">Book<span>Ease</span></h1>
+      <p class="brand-subtitle">Sistem Perpustakaan Mini &amp; Sirkulasi Buku</p>
+
+      <div class="info-box">
+        <strong>Autentikasi Petugas (admin.txt)</strong>
+        <span>Default: <code>admin</code> / <code>1234</code> atau <code>petugas</code> / <code>2025</code></span>
+      </div>
+
+      <form id="login-form" autocomplete="off">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="Masukkan username..." required />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Masukkan password..." required />
+        </div>
+        <div id="login-alert" class="alert hidden"></div>
+        <button type="submit" id="btn-login" class="btn btn-primary btn-block">
+          Masuk ke Sistem
+        </button>
+      </form>
+
+      <div class="login-footer">
+        Batas percobaan login: <strong id="attempt-counter">3x tersisa</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DASHBOARD UTAMA ==================== -->
+  <div id="app-screen" class="app-layout hidden">
+    <!-- Sidebar Navigasi (Sesuai Menu Utama C++) -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">Book<span>Ease</span></div>
+        <div class="logo-sub">Mini Library GUI v1.0</div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="tab-katalog">
+          <span class="nav-num">1</span> Lihat Daftar Buku
+        </button>
+        <button class="nav-item" data-tab="tab-tambah">
+          <span class="nav-num">2</span> Tambah Buku Baru
+        </button>
+        <button class="nav-item" data-tab="tab-pinjam">
+          <span class="nav-num">3</span> Pinjam Buku
+        </button>
+        <button class="nav-item" data-tab="tab-kembali">
+          <span class="nav-num">4</span> Kembalikan &amp; Denda
+        </button>
+        <button class="nav-item" data-tab="tab-cari">
+          <span class="nav-num">5</span> Cari Buku (Pointer)
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-pill">
+          <span class="dot-online"></span>
+          Petugas: <strong id="active-admin">admin</strong>
+        </div>
+        <button id="btn-reset-demo" class="btn btn-outline btn-sm btn-block" title="Kembalikan ke 5 data awal">
+          Reset 5 Seed Data
+        </button>
+        <button id="btn-logout" class="btn btn-danger btn-sm btn-block">
+          0. Simpan &amp; Keluar
+        </button>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">Daftar Buku Perpustakaan</h2>
+          <p id="page-desc">Katalog terurut berdasarkan kode buku (Bubble Sort) &amp; total stok (Rekursif)</p>
+        </div>
+        <div class="team-tag">Kelompok 3 &bull; TI UNESA</div>
+      </header>
+
+      <!-- Kartu Statistik Ringkas -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Judul Buku</span>
+          <strong class="stat-value" id="stat-judul">5</strong>
+          <span class="stat-note">Tersimpan di katalog</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Eksemplar (Rekursi)</span>
+          <strong class="stat-value" id="stat-stok">14</strong>
+          <span class="stat-note">Akumulasi seluruh stok</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Judul Stok Habis</span>
+          <strong class="stat-value text-danger" id="stat-habis">1</strong>
+          <span class="stat-note">Perlu pengembalian</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Tarif Denda Telat</span>
+          <strong class="stat-value text-amber">Rp 1.000</strong>
+          <span class="stat-note">Per hari (&gt; 7 hari)</span>
+        </div>
+      </section>
+
+      <!-- Notifikasi Global -->
+      <div id="global-toast" class="toast hidden"></div>
+
+      <!-- TAB 1: LIHAT DAFTAR BUKU -->
+      <section id="tab-katalog" class="tab-panel active">
+        <div class="card">
+          <div class="card-header">
+            <h3>Katalog Koleksi Buku (Terurut Kode A-Z)</h3>
+            <span class="badge-info">Sinkron dengan buku.txt</span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Judul Buku</th>
+                  <th>Kategori</th>
+                  <th>Stok</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-buku"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card mt-20">
+          <div class="card-header">
+            <h3>Log Sirkulasi Terbaru (riwayat_pinjam.txt)</h3>
+          </div>
+          <ul id="log-list" class="log-list">
+            <li class="log-empty">Belum ada transaksi peminjaman atau pengembalian pada sesi ini.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TAB 2: TAMBAH BUKU BARU -->
+      <section id="tab-tambah" class="tab-panel">
+        <div class="card form-card">
+          <div class="card-header">
+            <h3>Tambah Buku Baru ke Katalog</h3>
+          </div>
+          <form id="form-tambah">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="add-kode">Kode Buku (misal BK06)</label>
+                <input type="text" id="add-kode" placeholder="BK06" required />
+              </div>
+              <div class="form-group">
+                <label for="add-kategori">Kategori</label>
+                <input type="text" id="add-kategori" placeholder="Pemrograman / Novel / Sains" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="add-judul">Judul Buku</label>
+                <input type="text" id="add-judul" placeholder="Contoh: Pemrograman Web Dasar" required />
+              </div>
+              <div class="form-group">
+                <label for="add-stok">Jumlah Stok Awal</label>
+                <input type="number" id="add-stok" min="0" value="3" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Simpan Buku Baru</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: PINJAM BUKU -->
+      <section id="tab-pinjam" class="tab-panel">
+        <div class="card form-card">
+          <div class="card-header">
+            <h3>Transaksi Peminjaman Buku (Pointer Stok--)</h3>
+          </div>
+          <form id="form-pinjam">
+            <div class="form-group">
+              <label for="pinjam-nama">Nama Peminjam</label>
+              <input type="text" id="pinjam-nama" placeholder="Masukkan nama mahasiswa/peminjam..." required />
+            </div>
+            <div class="form-group">
+              <label for="pinjam-kode">Pilih atau Ketik Kode Buku</label>
+              <select id="pinjam-kode" required></select>
+            </div>
+            <div class="info-note">
+              Batas waktu peminjaman standar adalah <strong>7 hari</strong>. Stok buku akan berkurang 1 secara langsung melalui pointer.
+            </div>
+            <button type="submit" class="btn btn-primary">Proses Peminjaman</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: KEMBALIKAN BUKU & HITUNG DENDA -->
+      <section id="tab-kembali" class="tab-panel">
+        <div class="card form-card">
+          <div class="card-header">
+            <h3>Pengembalian Buku &amp; Kalkulator Denda (Pointer Stok++)</h3>
+          </div>
+          <form id="form-kembali">
+            <div class="form-group">
+              <label for="kembali-nama">Nama Pengembali</label>
+              <input type="text" id="kembali-nama" placeholder="Masukkan nama pengembali..." required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="kembali-kode">Kode Buku</label>
+                <select id="kembali-kode" required></select>
+              </div>
+              <div class="form-group">
+                <label for="kembali-hari">Lama Pinjam (Hari)</label>
+                <input type="number" id="kembali-hari" min="1" value="7" required />
+              </div>
+            </div>
+
+            <div id="preview-denda" class="denda-box">
+              Estimasi Denda: <strong>Rp 0</strong> (Tepat waktu &le; 7 hari)
+            </div>
+
+            <button type="submit" class="btn btn-primary">Proses Pengembalian</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 5: CARI BUKU (POINTER) -->
+      <section id="tab-cari" class="tab-panel">
+        <div class="card form-card">
+          <div class="card-header">
+            <h3>Pencarian Buku Berbasis Pointer (<code>Buku* cariBuku</code>)</h3>
+          </div>
+          <form id="form-cari" class="search-bar">
+            <input type="text" id="cari-kode" placeholder="Masukkan kode buku (misal BK01)..." required />
+            <button type="submit" class="btn btn-primary">Cari Alamat Memori</button>
+          </form>
+
+          <div id="hasil-cari" class="pointer-result hidden"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ==================== KONSTANTA & DATA AWAL (SEED DATA) ====================
+    const BATAS_PINJAM_HARI = 7;
+    const DENDA_PER_HARI = 1000;
+
+    const AKUN_ADMIN = [
+      { username: "admin", password: "1234" },
+      { username: "petugas", password: "2025" }
+    ];
+
+    const SEED_BUKU = [
+      { kode: "BK01", judul: "Algoritma_Pemrograman", kategori: "Pemrograman", stok: 4, addr: "0x7ffe01a4c010" },
+      { kode: "BK02", judul: "Struktur_Data_CPP", kategori: "Pemrograman", stok: 3, addr: "0x7ffe01a4c058" },
+      { kode: "BK03", judul: "Laskar_Pelangi", kategori: "Novel", stok: 5, addr: "0x7ffe01a4c0a0" },
+      { kode: "BK04", judul: "Basis_Data_Modern", kategori: "Teknologi", stok: 0, addr: "0x7ffe01a4c0e8" },
+      { kode: "BK05", judul: "Kalkulus_Dasar", kategori: "Sains", stok: 2, addr: "0x7ffe01a4c130" }
+    ];
+
+    let katalog = JSON.parse(localStorage.getItem("bookease_katalog")) || structuredClone(SEED_BUKU);
+    let riwayat = JSON.parse(localStorage.getItem("bookease_riwayat")) || [];
+    let percobaanLogin = 0;
+    const MAKS_PERCOBAAN = 3;
+
+    function simpanState() {
+      localStorage.setItem("bookease_katalog", JSON.stringify(katalog));
+      localStorage.setItem("bookease_riwayat", JSON.stringify(riwayat));
+    }
+
+    // Bubble sort berdasarkan kode buku (sama seperti urutkanKodeBuku di C++)
+    function urutkanKodeBuku() {
+      for (let i = 0; i < katalog.length - 1; i++) {
+        for (let j = 0; j < katalog.length - i - 1; j++) {
+          if (katalog[j].kode > katalog[j + 1].kode) {
+            const temp = katalog[j];
+            katalog[j] = katalog[j + 1];
+            katalog[j + 1] = temp;
+          }
+        }
+      }
+    }
+
+    // Rekursi hitung total stok (sama seperti hitungTotalStokRekursif di C++)
+    function hitungTotalStokRekursif(index) {
+      if (index >= katalog.length) return 0;
+      return katalog[index].stok + hitungTotalStokRekursif(index + 1);
+    }
+
+    function showToast(pesan, tipe = "success") {
+      const toast = document.getElementById("global-toast");
+      toast.textContent = pesan;
+      toast.className = `toast ${tipe}`;
+      setTimeout(() => toast.classList.add("hidden"), 4000);
+    }
+
+    // ==================== LOGIKA LOGIN ADMIN ====================
+    const loginForm = document.getElementById("login-form");
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (percobaanLogin >= MAKS_PERCOBAAN) return;
+
+      const user = document.getElementById("username").value.trim();
+      const pass = document.getElementById("password").value.trim();
+      const alertBox = document.getElementById("login-alert");
+
+      const valid = AKUN_ADMIN.find((a) => a.username === user && a.password === pass);
+      if (valid) {
+        document.getElementById("active-admin").textContent = valid.username;
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("app-screen").classList.remove("hidden");
+        renderSemua();
+        showToast(`[SUKSES] Login berhasil! Selamat datang, ${valid.username}.`);
+        return;
+      }
+
+      percobaanLogin++;
+      const sisa = MAKS_PERCOBAAN - percobaanLogin;
+      document.getElementById("attempt-counter").textContent = `${sisa}x tersisa`;
+
+      if (sisa > 0) {
+        alertBox.textContent = `[GAGAL] Username atau password salah! Sisa percobaan: ${sisa}x.`;
+        alertBox.className = "alert alert-danger";
+      } else {
+        alertBox.textContent = "[DITOLAK] Akses diblokir karena 3x gagal login. Muat ulang halaman untuk mencoba lagi.";
+        alertBox.className = "alert alert-danger";
+        document.getElementById("btn-login").disabled = true;
+      }
+    });
+
+    // ==================== NAVIGASI TAB MENU ====================
+    const judulTab = {
+      "tab-katalog": ["Daftar Buku Perpustakaan", "Katalog terurut berdasarkan kode buku (Bubble Sort) & total stok (Rekursif)"],
+      "tab-tambah": ["Tambah Buku Baru", "Menambahkan koleksi buku baru ke dalam katalog & file buku.txt"],
+      "tab-pinjam": ["Pinjam Buku", "Mengurangi stok buku secara langsung di memori menggunakan pointer"],
+      "tab-kembali": ["Kembalikan Buku & Hitung Denda", "Menambah stok kembali & menghitung denda keterlambatan otomatis"],
+      "tab-cari": ["Cari Buku (Pointer)", "Mengembalikan alamat memori objek Buku berdasarkan kode"]
+    };
+
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.getElementById(target).classList.add("active");
+        document.getElementById("page-title").textContent = judulTab[target][0];
+        document.getElementById("page-desc").textContent = judulTab[target][1];
+      });
+    });
+
+    // ==================== RENDER TABEL, DROPDOWN & STATISTIK ====================
+    function renderSemua() {
+      urutkanKodeBuku();
+      simpanState();
+
+      const tbody = document.getElementById("tbody-buku");
+      const selPinjam = document.getElementById("pinjam-kode");
+      const selKembali = document.getElementById("kembali-kode");
+
+      tbody.innerHTML = "";
+      selPinjam.innerHTML = "";
+      selKembali.innerHTML = "";
+
+      let judulHabis = 0;
+
+      katalog.forEach((b) => {
+        if (b.stok === 0) judulHabis++;
+        const statusBadge = b.stok > 0
+          ? `<span class="pill pill-success">TERSEDIA</span>`
+          : `<span class="pill pill-danger">HABIS</span>`;
+
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${b.kode}</strong></td>
+            <td>${b.judul}</td>
+            <td>${b.kategori}</td>
+            <td><strong>${b.stok}</strong></td>
+            <td>${statusBadge}</td>
+          </tr>
+        `;
+
+        const optText = `${b.kode} - ${b.judul} (Stok: ${b.stok})`;
+        selPinjam.innerHTML += `<option value="${b.kode}">${optText}</option>`;
+        selKembali.innerHTML += `<option value="${b.kode}">${optText}</option>`;
+      });
+
+      document.getElementById("stat-judul").textContent = katalog.length;
+      document.getElementById("stat-stok").textContent = hitungTotalStokRekursif(0);
+      document.getElementById("stat-habis").textContent = judulHabis;
+
+      const logList = document.getElementById("log-list");
+      if (riwayat.length === 0) {
+        logList.innerHTML = `<li class="log-empty">Belum ada transaksi peminjaman atau pengembalian pada sesi ini.</li>`;
+      } else {
+        logList.innerHTML = riwayat.map((item) => `<li>${item}</li>`).join("");
+      }
+    }
+
+    // ==================== AKSI FORM (TAMBAH, PINJAM, KEMBALI, CARI) ====================
+    document.getElementById("form-tambah").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const kode = document.getElementById("add-kode").value.trim().toUpperCase();
+      const judul = document.getElementById("add-judul").value.trim().replace(/\s+/g, "_");
+      const kategori = document.getElementById("add-kategori").value.trim().split(" ")[0];
+      const stok = Math.max(0, parseInt(document.getElementById("add-stok").value, 10) || 0);
+
+      if (katalog.some((b) => b.kode === kode)) {
+        showToast(`[ERROR] Kode buku '${kode}' sudah terdaftar!`, "error");
+        return;
+      }
+
+      const hexAddr = "0x7ffe01a4c" + (100 + katalog.length * 48).toString(16);
+      katalog.push({ kode, judul, kategori, stok, addr: hexAddr });
+      e.target.reset();
+      renderSemua();
+      showToast(`[SUKSES] Buku '${judul}' (${kode}) berhasil ditambahkan!`);
+    });
+
+    document.getElementById("form-pinjam").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nama = document.getElementById("pinjam-nama").value.trim();
+      const kode = document.getElementById("pinjam-kode").value;
+      const ptr = katalog.find((b) => b.kode === kode);
+
+      if (!ptr || ptr.stok <= 0) {
+        showToast(`[DITOLAK] Stok buku '${ptr ? ptr.judul : kode}' sedang HABIS!`, "error");
+        return;
+      }
+
+      ptr.stok--;
+      riwayat.unshift(`<strong>PINJAM</strong> | Peminjam: ${nama} | [${ptr.kode}] ${ptr.judul} | Sisa Stok: ${ptr.stok}`);
+      e.target.reset();
+      renderSemua();
+      showToast(`[SUKSES] '${ptr.judul}' dipinjam oleh ${nama}. Sisa stok: ${ptr.stok}.`);
+    });
+
+    // Live preview denda saat input hari diubah
+    document.getElementById("kembali-hari").addEventListener("input", (e) => {
+      const hari = parseInt(e.target.value, 10) || 0;
+      const telat = hari > BATAS_PINJAM_HARI ? hari - BATAS_PINJAM_HARI : 0;
+      const denda = telat * DENDA_PER_HARI;
+      const preview = document.getElementById("preview-denda");
+
+      if (telat > 0) {
+        preview.innerHTML = `Terlambat <strong>${telat} hari</strong> &bull; Total Denda: <strong class="text-danger">Rp ${denda.toLocaleString("id-ID")}</strong>`;
+      } else {
+        preview.innerHTML = `Estimasi Denda: <strong>Rp 0</strong> (Tepat waktu &le; 7 hari)`;
+      }
+    });
+
+    document.getElementById("form-kembali").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nama = document.getElementById("kembali-nama").value.trim();
+      const kode = document.getElementById("kembali-kode").value;
+      const lama = parseInt(document.getElementById("kembali-hari").value, 10) || 1;
+      const ptr = katalog.find((b) => b.kode === kode);
+
+      const telat = lama > BATAS_PINJAM_HARI ? lama - BATAS_PINJAM_HARI : 0;
+      const denda = telat * DENDA_PER_HARI;
+
+      ptr.stok++;
+      riwayat.unshift(`<strong>KEMBALI</strong> | Pengembali: ${nama} | [${ptr.kode}] ${ptr.judul} | Lama: ${lama} hari | Denda: Rp ${denda.toLocaleString("id-ID")}`);
+      e.target.reset();
+      document.getElementById("preview-denda").innerHTML = `Estimasi Denda: <strong>Rp 0</strong> (Tepat waktu &le; 7 hari)`;
+      renderSemua();
+      showToast(`[SUKSES] '${ptr.judul}' dikembalikan! Denda: Rp ${denda.toLocaleString("id-ID")}.`);
+    });
+
+    document.getElementById("form-cari").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const kode = document.getElementById("cari-kode").value.trim().toUpperCase();
+      const ptr = katalog.find((b) => b.kode === kode);
+      const box = document.getElementById("hasil-cari");
+
+      box.classList.remove("hidden");
+      if (!ptr) {
+        box.innerHTML = `<p class="text-danger"><strong>[nullptr]</strong> Buku dengan kode '${kode}' tidak ditemukan dalam array katalog.</p>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="ptr-header">Pointer Ditemukan (<code>Buku* ptr = &amp;data[i]</code>)</div>
+        <div class="ptr-grid">
+          <div><span>Kode Buku</span><strong>${ptr.kode}</strong></div>
+          <div><span>Judul Buku</span><strong>${ptr.judul}</strong></div>
+          <div><span>Kategori</span><strong>${ptr.kategori}</strong></div>
+          <div><span>Sisa Stok</span><strong>${ptr.stok} eksemplar</strong></div>
+          <div class="full"><span>Alamat Memori (Pointer)</span><code>${ptr.addr}</code></div>
+        </div>
+      `;
+    });
+
+    // Reset & Logout
+    document.getElementById("btn-reset-demo").addEventListener("click", () => {
+      katalog = structuredClone(SEED_BUKU);
+      riwayat = [];
+      renderSemua();
+      showToast("[INFO] Data dikembalikan ke 5 seed data awal (BK01 - BK05).");
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", () => {
+      simpanState();
+      percobaanLogin = 0;
+      document.getElementById("attempt-counter").textContent = "3x tersisa";
+      document.getElementById("login-alert").className = "alert hidden";
+      document.getElementById("login-form").reset();
+      document.getElementById("app-screen").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+    });
+  </script>
+</body>
+</html>
